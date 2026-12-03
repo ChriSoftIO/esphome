@@ -24,6 +24,12 @@ bool ListEntitiesIterator::on_cover(cover::Cover *obj) {
   return true;
 }
 #endif
+#ifdef USE_HUMIDIFIER
+bool ListEntitiesIterator::on_humidifier(humidifier::Humidifier *obj) {
+  this->send_all_(obj, WebServer::humidifier_all_json_generator);
+  return true;
+}
+#endif
 #ifdef USE_FAN
 bool ListEntitiesIterator::on_fan(fan::Fan *obj) {
   this->send_all_(obj, WebServer::fan_all_json_generator);

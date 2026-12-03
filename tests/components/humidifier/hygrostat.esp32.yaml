@@ -1,0 +1,19 @@
+esphome:
+  name: hygrostat-esp32-test
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+logger:
+sensor:
+  - platform: template
+    id: humidity
+humidifier:
+  - platform: hygrostat
+    name: Hygrostat
+    sensor: humidity
+    sensor_timeout: 30s
+    humidify_action:
+      - logger.log: Humidifying
+    idle_action:
+      - logger.log: Idle

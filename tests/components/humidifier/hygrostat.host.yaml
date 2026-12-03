@@ -1,0 +1,55 @@
+esphome:
+  name: hygrostat-host-test
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          assert(id(off_count) >= 1);
+          id(humidity).publish_state(40);
+          esphome::humidifier::HumidifierCommand cmd;
+          cmd.on = true;
+          assert(id(hygro).apply(cmd));
+          assert(!id(hygro).is_active());
+      - delay: 500ms
+      - lambda: |-
+          assert(id(hygro).is_active());
+          assert(id(on_count) == 1);
+          id(humidity).publish_state(60);
+          assert(id(hygro).is_active());
+      - delay: 500ms
+      - lambda: |-
+          assert(!id(hygro).is_active());
+          id(humidity).publish_state(40);
+          assert(!id(hygro).is_active());
+      - delay: 500ms
+      - lambda: |-
+          assert(id(hygro).is_active());
+          id(humidity).publish_state(NAN);
+          assert(!id(hygro).is_active());
+          assert(id(off_count) >= 3);
+          ESP_LOGI("hygrostat.test", "HOST_ASSERTIONS_PASSED");
+          exit(0);
+host:
+logger:
+globals:
+  - id: on_count
+    type: int
+    initial_value: '0'
+  - id: off_count
+    type: int
+    initial_value: '0'
+sensor:
+  - platform: template
+    id: humidity
+humidifier:
+  - platform: hygrostat
+    id: hygro
+    name: Hygrostat
+    sensor: humidity
+    default_target_humidity: 50
+    min_run_time: 400ms
+    min_off_time: 400ms
+    humidify_action:
+      - lambda: 'id(on_count)++;'
+    idle_action:
+      - lambda: 'id(off_count)++;'

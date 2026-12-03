@@ -247,6 +247,13 @@ class WebServer final : public Component, public AsyncWebHandler {
   static void binary_sensor_all_json_generator(WebServer *web_server, void *source, json::JsonBuilder &builder);
 #endif
 
+#ifdef USE_HUMIDIFIER
+  void on_humidifier_update(humidifier::Humidifier *obj);
+  void handle_humidifier_request(AsyncWebServerRequest *request, const UrlMatch &match);
+  static void humidifier_state_json_generator(WebServer *, void *, json::JsonBuilder &);
+  static void humidifier_all_json_generator(WebServer *, void *, json::JsonBuilder &);
+  void humidifier_json_(humidifier::Humidifier *, JsonDetail, json::JsonBuilder &);
+#endif
 #ifdef USE_FAN
   void on_fan_update(fan::Fan *obj);
 

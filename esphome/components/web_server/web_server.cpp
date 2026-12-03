@@ -1281,6 +1281,74 @@ void WebServer::select_json_(select::Select *obj, StringRef value, JsonDetail st
 }
 #endif
 
+#ifdef USE_HUMIDIFIER
+void WebServer::on_humidifier_update(humidifier::Humidifier *obj) {
+  this->send_state_event_(obj, humidifier_state_json_generator);
+}
+void WebServer::handle_humidifier_request(AsyncWebServerRequest *request, const UrlMatch &match) {
+  for (auto *obj : App.get_humidifiers()) {
+    auto entity_match = match.match_entity(obj);
+    if (!entity_match.matched) continue;
+    if (request->method() == HTTP_GET && entity_match.action_is_empty) {
+      json::JsonBuilder builder;
+      this->humidifier_json_(obj, get_request_detail(request), builder);
+      send_json(request, builder);
+      return;
+    }
+    if (request->method() != HTTP_POST || !match.method_equals(ESPHOME_F("set"))) {
+      request->send(404);
+      return;
+    }
+    humidifier::HumidifierCommand command;
+    if (request->hasArg(ESPHOME_F("on"))) {
+      auto value = request->arg(ESPHOME_F("on"));
+      if (value == "true" || value == "1") command.on = true;
+      else if (value == "false" || value == "0") command.on = false;
+      else { request->send(400); return; }
+    }
+    if (request->hasArg(ESPHOME_F("target_humidity"))) {
+      auto value = parse_number<float>(request->arg(ESPHOME_F("target_humidity")).c_str());
+      if (!value.has_value() || !std::isfinite(*value)) { request->send(400); return; }
+      command.target_humidity = *value;
+    }
+    if (request->hasArg(ESPHOME_F("mode")))
+      command.mode = std::string(request->arg(ESPHOME_F("mode")).c_str());
+    if (!command.on.has_value() && !command.target_humidity.has_value() && !command.mode.has_value()) {
+      request->send(400);
+      return;
+    }
+    this->defer([obj, command]() { obj->apply(command); });
+    request->send(200);
+    return;
+  }
+  request->send(404);
+}
+void WebServer::humidifier_state_json_generator(WebServer *server, void *source, json::JsonBuilder &builder) {
+  server->humidifier_json_(static_cast<humidifier::Humidifier *>(source), DETAIL_STATE, builder);
+}
+void WebServer::humidifier_all_json_generator(WebServer *server, void *source, json::JsonBuilder &builder) {
+  server->humidifier_json_(static_cast<humidifier::Humidifier *>(source), DETAIL_ALL, builder);
+}
+void WebServer::humidifier_json_(humidifier::Humidifier *obj, JsonDetail detail, json::JsonBuilder &builder) {
+  JsonObject root = builder.root();
+  set_json_id(root, obj, ESPHOME_F("humidifier"), detail);
+  root[ESPHOME_F("state")] = obj->is_on() ? "ON" : "OFF";
+  root[ESPHOME_F("on")] = obj->is_on();
+  root[ESPHOME_F("active")] = obj->is_active();
+  if (std::isfinite(obj->current_humidity())) root[ESPHOME_F("current_humidity")] = obj->current_humidity();
+  if (std::isfinite(obj->target_humidity())) root[ESPHOME_F("target_humidity")] = obj->target_humidity();
+  if (!obj->mode().empty()) root[ESPHOME_F("mode")] = obj->mode();
+  if (detail == DETAIL_ALL) {
+    root[ESPHOME_F("min_humidity")] = obj->min_humidity();
+    root[ESPHOME_F("max_humidity")] = obj->max_humidity();
+    root[ESPHOME_F("humidity_step")] = obj->humidity_step();
+    JsonArray modes = root[ESPHOME_F("modes")].to<JsonArray>();
+    for (const auto &mode : obj->modes()) modes.add(mode);
+    this->add_sorting_info_(root, obj);
+  }
+}
+#endif
+
 #ifdef USE_CLIMATE
 void WebServer::on_climate_update(climate::Climate *obj) { this->send_state_event_(obj, climate_state_json_generator); }
 void WebServer::handle_climate_request(AsyncWebServerRequest *request, const UrlMatch &match) {
@@ -2161,6 +2229,10 @@ bool WebServer::canHandle(AsyncWebServerRequest *request) const {
     if (match.domain_equals(ESPHOME_F("select")))
       return true;
 #endif
+#ifdef USE_HUMIDIFIER
+    if (match.domain_equals(ESPHOME_F("humidifier")))
+      return true;
+#endif
 #ifdef USE_CLIMATE
     if (match.domain_equals(ESPHOME_F("climate")))
       return true;
@@ -2312,6 +2384,11 @@ void WebServer::handleRequest(AsyncWebServerRequest *request) {
 #ifdef USE_SELECT
   else if (match.domain_equals(ESPHOME_F("select"))) {
     this->handle_select_request(request, match);
+  }
+#endif
+#ifdef USE_HUMIDIFIER
+  else if (match.domain_equals(ESPHOME_F("humidifier"))) {
+    this->handle_humidifier_request(request, match);
   }
 #endif
 #ifdef USE_CLIMATE

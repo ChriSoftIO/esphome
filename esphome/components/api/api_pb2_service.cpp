@@ -25,9 +25,9 @@ void APIServerConnectionBase::log_receive_message_(const LogString *name) {
 void APIConnection::read_message_(uint32_t msg_size, uint32_t msg_type, const uint8_t *msg_data) {
   // Check authentication
   switch (msg_type) {
-    case HelloRequest::MESSAGE_TYPE:       // No setup required
+    case HelloRequest::MESSAGE_TYPE:  // No setup required
     case DisconnectRequest::MESSAGE_TYPE:  // No setup required
-    case PingRequest::MESSAGE_TYPE:        // No setup required
+    case PingRequest::MESSAGE_TYPE:  // No setup required
       break;
     default:
       if (!this->check_authenticated_()) {
@@ -771,6 +771,17 @@ void APIConnection::read_message_(uint32_t msg_size, uint32_t msg_type, const ui
       this->log_receive_message_(LOG_STR("on_crash_report_request"));
 #endif
       this->on_crash_report_request();
+      break;
+    }
+#endif
+#ifdef USE_HUMIDIFIER
+    case HumidifierCommandRequest::MESSAGE_TYPE: {
+      HumidifierCommandRequest msg;
+      msg.decode(msg_data, msg_size);
+#ifdef HAS_PROTO_MESSAGE_DUMP
+      this->log_receive_message_(LOG_STR("on_humidifier_command_request"), msg);
+#endif
+      this->on_humidifier_command_request(msg);
       break;
     }
 #endif

@@ -1,0 +1,35 @@
+esphome:
+  name: hygrostat-restore-test
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          assert(!id(hygro).is_active());
+          if (getenv("RESTORE_CHECK")) {
+            assert(id(hygro).is_on());
+            assert(id(hygro).target_humidity() == 65);
+            ESP_LOGI("hygrostat.test", "RESTORE_PASSED");
+          } else {
+            assert(!id(hygro).is_on());
+            esphome::humidifier::HumidifierCommand cmd;
+            cmd.on = true;
+            cmd.target_humidity = 65;
+            assert(id(hygro).apply(cmd));
+            assert(esphome::global_preferences->sync());
+          }
+          exit(0);
+host:
+logger:
+sensor:
+  - platform: template
+    id: humidity
+humidifier:
+  - platform: hygrostat
+    id: hygro
+    name: Restore Hygrostat
+    sensor: humidity
+    restore_state: true
+    humidify_action:
+      - lambda: 'assert(false);'
+    idle_action:
+      - lambda: 'return;'

@@ -1,0 +1,20 @@
+esphome:
+  name: humidifier-mqtt-test
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+logger:
+wifi:
+  ssid: test
+  password: testpassword
+mqtt:
+  broker: 127.0.0.1
+humidifier:
+  - platform: template
+    name: Test Humidifier
+    modes: [Silent, Turbo]
+    min_humidity: 30
+    max_humidity: 70
+    humidity_step: 5
+    command_topic: custom/humidifier/set
