@@ -12,6 +12,7 @@ from esphome.core.entity_helpers import (
 )
 
 DOMAIN = "humidifier"
+CODEOWNERS = ["@ChriSoftIO"]
 IS_PLATFORM_COMPONENT = True
 humidifier_ns = cg.esphome_ns.namespace("humidifier")
 Humidifier = humidifier_ns.class_("Humidifier", cg.EntityBase)
