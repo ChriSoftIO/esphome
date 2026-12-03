@@ -21,7 +21,8 @@ void Hygrostat::setup() {
     }
   }
   add_on_state_callback([this]() {
-    if (evaluating_) return;
+    if (evaluating_)
+      return;
     if (restore_) {
       Saved saved{target_humidity(), is_on()};
       preference_.save(&saved);
@@ -47,7 +48,8 @@ void Hygrostat::setup() {
 }
 void Hygrostat::loop() { evaluate_(); }
 void Hygrostat::evaluate_() {
-  if (evaluating_) return;
+  if (evaluating_)
+    return;
   evaluating_ = true;
   const uint32_t now = millis();
   if (fresh_ && uint32_t(now - last_reading_) >= sensor_timeout_) {
@@ -59,10 +61,12 @@ void Hygrostat::evaluate_() {
   if (active != is_active()) {
     humidify_trigger_.stop_action();
     idle_trigger_.stop_action();
-    if (active) humidify_trigger_.trigger();
-    else idle_trigger_.trigger();
+    if (active)
+      humidify_trigger_.trigger();
+    else
+      idle_trigger_.trigger();
     set_active(active);
   }
   evaluating_ = false;
 }
-}
+}  // namespace esphome::hygrostat

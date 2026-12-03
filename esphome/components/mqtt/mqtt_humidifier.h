@@ -18,6 +18,7 @@ class MQTTHumidifierComponent final : public MQTTComponent {
   void send_discovery(JsonObject root, SendDiscoveryConfig &config) override;
   bool send_initial_state() override;
   const char *component_type() const override;
+
  protected:
   const EntityBase *get_entity() const override { return this->device_; }
   bool publish_state_();

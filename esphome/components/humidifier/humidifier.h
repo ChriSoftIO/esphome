@@ -24,21 +24,27 @@ class Humidifier : public EntityBase {
     publish_state();
     return valid;
   }
-  void set_active(bool value) { model_.set_active(value); publish_state(); }
+  void set_active(bool value) {
+    model_.set_active(value);
+    publish_state();
+  }
   // True means the command was valid and dispatched, not that hardware accepted it.
   bool apply(const HumidifierCommand &command) {
-    if (!model_.validate(command) || !this->can_control()) return false;
+    if (!model_.validate(command) || !this->can_control())
+      return false;
     this->control(command);
     return true;
   }
   // Publish only state observed from the device, or explicitly assumed by an optimistic platform.
   bool publish_confirmed_state(const HumidifierCommand &state) {
-    if (!model_.apply(state)) return false;
+    if (!model_.apply(state))
+      return false;
     publish_state();
     return true;
   }
   void publish_state();
   void add_on_state_callback(std::function<void()> callback) { callbacks_.add(std::move(callback)); }
+
  protected:
   // Implementations dispatch commands; they publish later when state is known.
   virtual bool can_control() { return true; }

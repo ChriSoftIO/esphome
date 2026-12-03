@@ -37,16 +37,20 @@ class TemplateHumidifier final : public Component, public humidifier::Humidifier
 #endif
   void setup() override {
 #ifdef USE_SELECT
-    if (mode_select_) mode_select_->add_on_state_callback([this](size_t) { this->sync_(); });
+    if (mode_select_)
+      mode_select_->add_on_state_callback([this](size_t) { this->sync_(); });
 #endif
 #ifdef USE_SENSOR
-    if (current_) current_->add_on_state_callback([this](float) { this->sync_(); });
+    if (current_)
+      current_->add_on_state_callback([this](float) { this->sync_(); });
 #endif
 #ifdef USE_NUMBER
-    if (target_) target_->add_on_state_callback([this](float) { this->sync_(); });
+    if (target_)
+      target_->add_on_state_callback([this](float) { this->sync_(); });
 #endif
 #ifdef USE_BINARY_SENSOR
-    if (active_) active_->add_on_state_callback([this](bool) { this->sync_(); });
+    if (active_)
+      active_->add_on_state_callback([this](bool) { this->sync_(); });
 #endif
 #ifdef USE_SWITCH
     if (power_) {
@@ -57,13 +61,16 @@ class TemplateHumidifier final : public Component, public humidifier::Humidifier
   }
   void loop() override {
     const bool ready = this->check_traits_();
-    if (ready && !traits_ready_) this->sync_();
+    if (ready && !traits_ready_)
+      this->sync_();
     traits_ready_ = ready;
   }
+
  protected:
   bool can_control() override {
     const bool ready = this->check_traits_();
-    if (!ready) traits_ready_ = false;
+    if (!ready)
+      traits_ready_ = false;
     return ready;
   }
   bool check_traits_() {
@@ -90,13 +97,16 @@ class TemplateHumidifier final : public Component, public humidifier::Humidifier
     return !this->is_failed();
   }
   void sync_() {
-    if (!this->can_control()) return;
+    if (!this->can_control())
+      return;
 #ifdef USE_SWITCH
-    if (!power_ || !power_->has_state()) return;
+    if (!power_ || !power_->has_state())
+      return;
     humidifier::HumidifierCommand snapshot;
     snapshot.on = power_->state;
 #ifdef USE_NUMBER
-    if (target_ && target_->has_state()) snapshot.target_humidity = target_->state;
+    if (target_ && target_->has_state())
+      snapshot.target_humidity = target_->state;
 #endif
 #ifdef USE_SELECT
     if (mode_select_ && mode_select_->has_state()) {
@@ -108,7 +118,8 @@ class TemplateHumidifier final : public Component, public humidifier::Humidifier
     }
 #endif
 #ifdef USE_SENSOR
-    if (current_ && current_->has_state()) this->model_.set_current_humidity(current_->state);
+    if (current_ && current_->has_state())
+      this->model_.set_current_humidity(current_->state);
 #endif
 #ifdef USE_BINARY_SENSOR
     this->model_.set_active(active_ != nullptr && active_->has_state() && active_->state);
@@ -122,7 +133,8 @@ class TemplateHumidifier final : public Component, public humidifier::Humidifier
     if (target) {
       humidifier::HumidifierCommand update;
       update.target_humidity = target;
-      if (!this->model_.apply(update)) this->model_.clear_target_humidity();
+      if (!this->model_.apply(update))
+        this->model_.clear_target_humidity();
     }
     if (mode) {
       humidifier::HumidifierCommand update;
@@ -134,15 +146,19 @@ class TemplateHumidifier final : public Component, public humidifier::Humidifier
 #endif
   }
   void control(const humidifier::HumidifierCommand &command) override {
-    if (!this->check_traits_()) return;
+    if (!this->check_traits_())
+      return;
 #ifdef USE_SWITCH
     if (power_) {
-      if (command.on) power_->control(*command.on);
+      if (command.on)
+        power_->control(*command.on);
 #ifdef USE_NUMBER
-      if (command.target_humidity && target_) target_->make_call().set_value(*command.target_humidity).perform();
+      if (command.target_humidity && target_)
+        target_->make_call().set_value(*command.target_humidity).perform();
 #endif
 #ifdef USE_SELECT
-      if (command.mode && mode_select_) mode_select_->make_call().set_option(*command.mode).perform();
+      if (command.mode && mode_select_)
+        mode_select_->make_call().set_option(*command.mode).perform();
 #endif
       return;
     }

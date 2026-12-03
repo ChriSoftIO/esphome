@@ -10,7 +10,7 @@ int main() {
   HumidifierCommand cmd;
   cmd.on = true;
   assert(h.apply(cmd));
-  assert(h.is_on() && !h.is_active()); // power and activity are independent
+  assert(h.is_on() && !h.is_active());  // power and activity are independent
   h.set_active(true);
   cmd = {};
   cmd.target_humidity = 0;
@@ -24,7 +24,7 @@ int main() {
   cmd = {};
   cmd.on = false;
   cmd.mode = "invalid";
-  assert(!h.apply(cmd)); // invalid combined commands must not partially apply
+  assert(!h.apply(cmd));  // invalid combined commands must not partially apply
   assert(h.is_on() && h.mode() == "Silent");
   cmd = {};
   cmd.target_humidity = 101;
@@ -62,5 +62,5 @@ int main() {
   assert(!h.apply(cmd));
   cmd.target_humidity = 71;
   assert(!h.apply(cmd));
-  assert(h.set_current_humidity(10)); // sensor readings need not respect target limits
+  assert(h.set_current_humidity(10));  // sensor readings need not respect target limits
 }

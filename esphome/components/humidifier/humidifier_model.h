@@ -22,7 +22,11 @@ class HumidifierModel {
  public:
   explicit HumidifierModel(std::vector<std::string> modes) : modes_(std::move(modes)) {}
   void set_modes(std::vector<std::string> modes) { modes_ = std::move(modes); }
-  void set_humidity_range(float min, float max, float step) { min_ = min; max_ = max; step_ = step; }
+  void set_humidity_range(float min, float max, float step) {
+    min_ = min;
+    max_ = max;
+    step_ = step;
+  }
   float min_humidity() const { return min_; }
   float max_humidity() const { return max_; }
   float humidity_step() const { return step_; }
@@ -37,7 +41,8 @@ class HumidifierModel {
   }
 
   bool apply(const HumidifierCommand &command) {
-    if (!validate(command)) return false;
+    if (!validate(command))
+      return false;
     if (command.on)
       on_ = *command.on;
     if (command.target_humidity)
@@ -68,7 +73,8 @@ class HumidifierModel {
  private:
   static bool valid_humidity_(float value) { return std::isfinite(value) && value >= 0 && value <= 100; }
   bool valid_target_(float value) const {
-    if (!valid_humidity_(value) || value < min_ || value > max_) return false;
+    if (!valid_humidity_(value) || value < min_ || value > max_)
+      return false;
     float steps = (value - min_) / step_;
     return std::fabs(steps - std::round(steps)) <= 1e-4f;
   }

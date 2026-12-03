@@ -1070,9 +1070,12 @@ uint16_t APIConnection::try_send_humidifier_info(EntityBase *entity, APIConnecti
 void APIConnection::on_humidifier_command_request(const HumidifierCommandRequest &msg) {
   ENTITY_COMMAND_GET(humidifier::Humidifier, h, humidifier)
   humidifier::HumidifierCommand command;
-  if (msg.has_on) command.on = msg.on;
-  if (msg.has_target_humidity) command.target_humidity = msg.target_humidity;
-  if (msg.has_mode) command.mode = msg.mode;
+  if (msg.has_on)
+    command.on = msg.on;
+  if (msg.has_target_humidity)
+    command.target_humidity = msg.target_humidity;
+  if (msg.has_mode)
+    command.mode = msg.mode;
   if (!h->apply(command)) {
     ESP_LOGW(TAG, "Rejected invalid humidifier command for key %" PRIu32, msg.key);
   }

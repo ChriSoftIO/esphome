@@ -1288,7 +1288,8 @@ void WebServer::on_humidifier_update(humidifier::Humidifier *obj) {
 void WebServer::handle_humidifier_request(AsyncWebServerRequest *request, const UrlMatch &match) {
   for (auto *obj : App.get_humidifiers()) {
     auto entity_match = match.match_entity(obj);
-    if (!entity_match.matched) continue;
+    if (!entity_match.matched)
+      continue;
     if (request->method() == HTTP_GET && entity_match.action_is_empty) {
       json::JsonBuilder builder;
       this->humidifier_json_(obj, get_request_detail(request), builder);
@@ -1302,13 +1303,21 @@ void WebServer::handle_humidifier_request(AsyncWebServerRequest *request, const 
     humidifier::HumidifierCommand command;
     if (request->hasArg(ESPHOME_F("on"))) {
       auto value = request->arg(ESPHOME_F("on"));
-      if (value == "true" || value == "1") command.on = true;
-      else if (value == "false" || value == "0") command.on = false;
-      else { request->send(400); return; }
+      if (value == "true" || value == "1")
+        command.on = true;
+      else if (value == "false" || value == "0")
+        command.on = false;
+      else {
+        request->send(400);
+        return;
+      }
     }
     if (request->hasArg(ESPHOME_F("target_humidity"))) {
       auto value = parse_number<float>(request->arg(ESPHOME_F("target_humidity")).c_str());
-      if (!value.has_value() || !std::isfinite(*value)) { request->send(400); return; }
+      if (!value.has_value() || !std::isfinite(*value)) {
+        request->send(400);
+        return;
+      }
       command.target_humidity = *value;
     }
     if (request->hasArg(ESPHOME_F("mode")))
@@ -1335,15 +1344,19 @@ void WebServer::humidifier_json_(humidifier::Humidifier *obj, JsonDetail detail,
   root[ESPHOME_F("state")] = obj->is_on() ? "ON" : "OFF";
   root[ESPHOME_F("on")] = obj->is_on();
   root[ESPHOME_F("active")] = obj->is_active();
-  if (std::isfinite(obj->current_humidity())) root[ESPHOME_F("current_humidity")] = obj->current_humidity();
-  if (std::isfinite(obj->target_humidity())) root[ESPHOME_F("target_humidity")] = obj->target_humidity();
-  if (!obj->mode().empty()) root[ESPHOME_F("mode")] = obj->mode();
+  if (std::isfinite(obj->current_humidity()))
+    root[ESPHOME_F("current_humidity")] = obj->current_humidity();
+  if (std::isfinite(obj->target_humidity()))
+    root[ESPHOME_F("target_humidity")] = obj->target_humidity();
+  if (!obj->mode().empty())
+    root[ESPHOME_F("mode")] = obj->mode();
   if (detail == DETAIL_ALL) {
     root[ESPHOME_F("min_humidity")] = obj->min_humidity();
     root[ESPHOME_F("max_humidity")] = obj->max_humidity();
     root[ESPHOME_F("humidity_step")] = obj->humidity_step();
     JsonArray modes = root[ESPHOME_F("modes")].to<JsonArray>();
-    for (const auto &mode : obj->modes()) modes.add(mode);
+    for (const auto &mode : obj->modes())
+      modes.add(mode);
     this->add_sorting_info_(root, obj);
   }
 }
