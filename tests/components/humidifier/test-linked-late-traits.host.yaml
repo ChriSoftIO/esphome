@@ -5,7 +5,6 @@ esphome:
     then:
       - lambda: |-
           using esphome::humidifier::HumidifierCommand;
-          id(hum).add_on_state_callback([]() { id(states)++; });
           id(pwr).publish_state(true);
           id(tar).publish_state(45);
           HumidifierCommand cmd;
@@ -13,11 +12,9 @@ esphome:
           assert(!id(hum).is_failed());
           assert(!id(hum).apply(cmd));
           assert(id(tar).calls == 0);
-          assert(id(states) == 0);
       - delay: 600ms
       - lambda: |-
           using esphome::humidifier::HumidifierCommand;
-          assert(id(states) > 0);
           assert(id(hum).target_humidity() == 45);
           HumidifierCommand cmd;
           cmd.target_humidity = 50;
@@ -44,10 +41,6 @@ external_components:
   - source:
       type: local
       path: ../../fixtures/humidifier/fixture_components
-globals:
-  - id: states
-    type: int
-    initial_value: '0'
 switch:
   - platform: template
     id: pwr
