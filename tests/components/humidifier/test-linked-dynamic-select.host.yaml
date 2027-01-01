@@ -9,15 +9,15 @@ esphome:
       - lambda: |-
           id(pwr).publish_state(true);
           id(sel).publish_state("Turbo");
-          assert(strcmp(id(hum).mode(), "Turbo") == 0);
+          assert(id(hum).get_mode() == "Turbo");
           id(sel).traits.set_options({"Silent", "Turbo", "Extra"});
           id(sel).publish_state("Extra");
           id(sel).traits.set_options({"Silent", "Turbo"});
           id(pwr).publish_state(false);
-          assert(strlen(id(hum).mode()) == 0);
+          assert(id(hum).get_mode().empty());
           assert(!id(hum).is_on());
           id(sel).publish_state("Silent");
-          assert(strcmp(id(hum).mode(), "Silent") == 0);
+          assert(id(hum).get_mode() == "Silent");
           ESP_LOGI("test", "DYNAMIC_SELECT_PASS");
           exit(0);
 host:

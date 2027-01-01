@@ -4,34 +4,26 @@ esphome:
     priority: -100
     then:
       - lambda: |-
-          using esphome::humidifier::HumidifierCommand;
           id(pwr).publish_state(true);
           id(tar).publish_state(45);
-          HumidifierCommand cmd;
-          cmd.target_humidity = 50;
+          id(hum).make_call().set_target_humidity(50).perform();
           assert(!id(hum).is_failed());
-          assert(!id(hum).apply(cmd));
           assert(id(tar).calls == 0);
       - delay: 600ms
       - lambda: |-
-          using esphome::humidifier::HumidifierCommand;
-          assert(id(hum).target_humidity() == 45);
-          HumidifierCommand cmd;
-          cmd.target_humidity = 50;
-          assert(id(hum).apply(cmd));
+          assert(id(hum).get_target_humidity() == 45);
+          id(hum).make_call().set_target_humidity(50).perform();
           assert(id(tar).calls == 1);
           id(sel).traits.set_options({"Silent", "Other"});
-          assert(!id(hum).apply(cmd));
+          id(hum).make_call().set_target_humidity(50).perform();
+          assert(id(tar).calls == 1);
           id(tar).publish_state(55);
-          assert(id(hum).target_humidity() == 50);
+          assert(id(hum).get_target_humidity() == 50);
           id(sel).traits.set_options({"Silent", "Turbo"});
       - delay: 100ms
       - lambda: |-
-          using esphome::humidifier::HumidifierCommand;
-          assert(id(hum).target_humidity() == 55);
-          HumidifierCommand cmd;
-          cmd.target_humidity = 60;
-          assert(id(hum).apply(cmd));
+          assert(id(hum).get_target_humidity() == 55);
+          id(hum).make_call().set_target_humidity(60).perform();
           assert(id(tar).calls == 2);
           ESP_LOGI("test", "LATE_TRAITS_PASS");
           exit(0);

@@ -65,10 +65,11 @@ class TemplateHumidifier final : public Component, public humidifier::Humidifier
     const bool was_ready = traits_ready_;
     const bool ready = this->check_traits_();
     if (ready != was_ready) {
-      if (ready)
+      if (ready) {
         this->status_clear_warning();
-      else
+      } else {
         this->status_set_warning("linked entity traits do not match the humidifier");
+      }
       traits_ready_ = ready;
     }
     if (ready && !was_ready)
@@ -101,8 +102,10 @@ class TemplateHumidifier final : public Component, public humidifier::Humidifier
     return !this->is_failed();
   }
   void sync_() {
-    if (!this->check_traits_())
+    if (!this->check_traits_()) {
+      traits_ready_ = false;
       return;
+    }
 #ifdef USE_SWITCH
     if (!power_ || !power_->has_state())
       return;
@@ -114,10 +117,11 @@ class TemplateHumidifier final : public Component, public humidifier::Humidifier
 #ifdef USE_SELECT
     if (mode_select_ && mode_select_->has_state()) {
       const auto index = mode_select_->active_index();
-      if (index && mode_select_->has_index(*index))
+      if (index && mode_select_->has_index(*index)) {
         this->set_mode(*index);
-      else
+      } else {
         this->set_mode(this->traits.get_modes().size());
+      }
     } else if (mode_select_) {
       this->set_mode(this->traits.get_modes().size());
     }
@@ -133,8 +137,10 @@ class TemplateHumidifier final : public Component, public humidifier::Humidifier
 #endif
   }
   void control(const humidifier::HumidifierCall &call) override {
-    if (!this->check_traits_())
+    if (!this->check_traits_()) {
+      traits_ready_ = false;
       return;
+    }
 #ifdef USE_SWITCH
     if (power_) {
       auto state = call.get_state();

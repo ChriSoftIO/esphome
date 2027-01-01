@@ -6,19 +6,19 @@ esphome:
       - lambda: |-
           id(pwr).publish_state(true);
           id(tar).publish_state(60);
-          assert(id(hum).target_humidity() == 60);
+          assert(id(hum).get_target_humidity() == 60);
           id(tar).publish_state(NAN);
-          assert(std::isnan(id(hum).target_humidity()));
+          assert(std::isnan(id(hum).get_target_humidity()));
           id(tar).publish_state(55.5f);
-          assert(std::isnan(id(hum).target_humidity()));
+          assert(id(hum).get_target_humidity() == 55.5f);
           id(tar).publish_state(65);
-          assert(id(hum).target_humidity() == 65);
-          assert(id(hum).min_humidity() == 30);
-          assert(id(hum).max_humidity() == 80);
-          assert(id(hum).humidity_step() == 5);
-          assert(id(hum).modes().size() == 2);
+          assert(id(hum).get_target_humidity() == 65);
+          assert(id(hum).traits.get_min_humidity() == 30);
+          assert(id(hum).traits.get_max_humidity() == 80);
+          assert(id(hum).traits.get_humidity_step() == 5);
+          assert(id(hum).traits.get_modes().size() == 2);
           id(sel).publish_state("Turbo");
-          assert(strcmp(id(hum).mode(), "Turbo") == 0);
+          assert(id(hum).get_mode() == "Turbo");
           ESP_LOGI("test", "LINKED_REGRESSION_PASS");
           exit(0);
 host:
