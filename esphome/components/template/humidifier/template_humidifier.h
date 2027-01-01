@@ -1,4 +1,5 @@
 #pragma once
+#include <cmath>
 #include <cstring>
 #include "esphome/core/component.h"
 #include "esphome/components/humidifier/humidifier.h"
@@ -28,13 +29,13 @@ class TemplateHumidifier final : public Component, public humidifier::Humidifier
   void set_current_humidity_sensor(sensor::Sensor *v) { current_ = v; }
 #endif
 #ifdef USE_NUMBER
-  void set_target_humidity(number::Number *v) { target_ = v; }
+  void set_target_humidity_number(number::Number *v) { target_ = v; }
 #endif
 #ifdef USE_SELECT
-  void set_mode(select::Select *v) { mode_select_ = v; }
+  void set_mode_select(select::Select *v) { mode_select_ = v; }
 #endif
 #ifdef USE_BINARY_SENSOR
-  void set_active_binary_sensor(binary_sensor::BinarySensor *v) { active_ = v; }
+  void set_active_binary_sensor(binary_sensor::BinarySensor *v) { active_sensor_ = v; }
 #endif
   void setup() override {
 #ifdef USE_SELECT
@@ -50,8 +51,8 @@ class TemplateHumidifier final : public Component, public humidifier::Humidifier
       target_->add_on_state_callback([this](float) { this->sync_(); });
 #endif
 #ifdef USE_BINARY_SENSOR
-    if (active_)
-      active_->add_on_state_callback([this](bool) { this->sync_(); });
+    if (active_sensor_)
+      active_sensor_->add_on_state_callback([this](bool) { this->sync_(); });
 #endif
 #ifdef USE_SWITCH
     if (power_) {
@@ -75,28 +76,23 @@ class TemplateHumidifier final : public Component, public humidifier::Humidifier
   }
 
  protected:
-  bool can_control() override {
-    const bool ready = this->check_traits_();
-    if (!ready)
-      traits_ready_ = false;
-    return ready;
-  }
   bool check_traits_() {
 #ifdef USE_NUMBER
-    if (target_ && (target_->traits.get_min_value() != this->min_humidity() ||
-                    target_->traits.get_max_value() != this->max_humidity() ||
-                    target_->traits.get_step() != this->humidity_step())) {
+    if (target_ && (target_->traits.get_min_value() != this->traits.get_min_humidity() ||
+                    target_->traits.get_max_value() != this->traits.get_max_humidity() ||
+                    target_->traits.get_step() != this->traits.get_humidity_step())) {
       return false;
     }
 #endif
 #ifdef USE_SELECT
     if (mode_select_) {
       const auto &options = mode_select_->traits.get_options();
-      if (options.size() != this->modes().size()) {
+      const auto &modes = this->traits.get_modes();
+      if (options.size() != modes.size()) {
         return false;
       }
       for (size_t i = 0; i < options.size(); i++) {
-        if (strcmp(this->modes()[i], options[i]) != 0) {
+        if (strcmp(modes[i], options[i]) != 0) {
           return false;
         }
       }
@@ -105,77 +101,65 @@ class TemplateHumidifier final : public Component, public humidifier::Humidifier
     return !this->is_failed();
   }
   void sync_() {
-    if (!this->can_control())
+    if (!this->check_traits_())
       return;
 #ifdef USE_SWITCH
     if (!power_ || !power_->has_state())
       return;
-    humidifier::HumidifierCommand snapshot;
-    snapshot.on = power_->state;
+    this->set_on(power_->state);
 #ifdef USE_NUMBER
     if (target_ && target_->has_state())
-      snapshot.target_humidity = target_->state;
+      this->set_target_humidity(target_->state);
 #endif
 #ifdef USE_SELECT
     if (mode_select_ && mode_select_->has_state()) {
       const auto index = mode_select_->active_index();
       if (index && mode_select_->has_index(*index))
-        snapshot.mode = static_cast<uint16_t>(*index);
+        this->set_mode(*index);
       else
-        this->model_.clear_mode();
+        this->set_mode(this->traits.get_modes().size());
     } else if (mode_select_) {
-      this->model_.clear_mode();
+      this->set_mode(this->traits.get_modes().size());
     }
 #endif
 #ifdef USE_SENSOR
     if (current_ && current_->has_state())
-      this->model_.set_current_humidity(current_->state);
+      this->set_current_humidity(current_->state);
 #endif
 #ifdef USE_BINARY_SENSOR
-    this->model_.set_active(active_ != nullptr && active_->has_state() && active_->state);
+    this->set_active(active_sensor_ != nullptr && active_sensor_->has_state() && active_sensor_->state);
 #endif
-    // Validate attributes independently so one invalid source cannot hide another.
-    auto target = snapshot.target_humidity;
-    auto mode = snapshot.mode;
-    snapshot.target_humidity.reset();
-    snapshot.mode.reset();
-    this->model_.apply(snapshot);
-    if (target) {
-      humidifier::HumidifierCommand update;
-      update.target_humidity = target;
-      if (!this->model_.apply(update))
-        this->model_.clear_target_humidity();
-    }
-    if (mode) {
-      humidifier::HumidifierCommand update;
-      update.mode = mode;
-      this->model_.apply(update);
-    }
-    // A linked source may itself be optimistic; its state is not proof of hardware feedback.
-    this->set_has_state(true);
     this->publish_state();
 #endif
   }
-  void control(const humidifier::HumidifierCommand &command) override {
+  void control(const humidifier::HumidifierCall &call) override {
     if (!this->check_traits_())
       return;
 #ifdef USE_SWITCH
     if (power_) {
-      if (command.on)
-        power_->control(*command.on);
+      auto state = call.get_state();
+      if (state.has_value())
+        power_->control(*state);
 #ifdef USE_NUMBER
-      if (command.target_humidity && target_)
-        target_->make_call().set_value(*command.target_humidity).perform();
+      if (!std::isnan(call.get_target_humidity()) && target_)
+        target_->make_call().set_value(call.get_target_humidity()).perform();
 #endif
 #ifdef USE_SELECT
-      if (command.mode && mode_select_)
-        mode_select_->make_call().set_index(*command.mode).perform();
+      if (call.has_mode() && mode_select_)
+        mode_select_->make_call().set_index(call.get_mode_index()).perform();
 #endif
       return;
     }
 #endif
     // Legacy standalone simulation deliberately remains optimistic.
-    this->publish_confirmed_state(command);
+    auto state = call.get_state();
+    if (state.has_value())
+      this->set_on(*state);
+    if (!std::isnan(call.get_target_humidity()))
+      this->set_target_humidity(call.get_target_humidity());
+    if (call.has_mode())
+      this->set_mode(call.get_mode_index());
+    this->publish_state();
   }
   bool traits_ready_{false};
 #ifdef USE_SWITCH
@@ -191,7 +175,7 @@ class TemplateHumidifier final : public Component, public humidifier::Humidifier
   select::Select *mode_select_{nullptr};
 #endif
 #ifdef USE_BINARY_SENSOR
-  binary_sensor::BinarySensor *active_{nullptr};
+  binary_sensor::BinarySensor *active_sensor_{nullptr};
 #endif
 };
 }  // namespace esphome::template_

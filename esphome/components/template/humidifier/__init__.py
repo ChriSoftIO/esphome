@@ -110,8 +110,8 @@ CONFIG_SCHEMA = cv.All(
 _LINK_SETTERS = {
     CONF_POWER: "set_power",
     CONF_CURRENT_HUMIDITY: "set_current_humidity_sensor",
-    CONF_TARGET_HUMIDITY: "set_target_humidity",
-    CONF_MODE: "set_mode",
+    CONF_TARGET_HUMIDITY: "set_target_humidity_number",
+    CONF_MODE: "set_mode_select",
     CONF_ACTIVE: "set_active_binary_sensor",
 }
 
@@ -124,7 +124,9 @@ async def to_code(config):
         table = cg.shared_progmem_array(
             "template_humidifier_modes", cg.const_char_ptr, modes
         )
-        cg.add(var.set_modes(table, len(modes)))
+        cg.add(var.traits.set_modes(table, len(modes)))
+    if CONF_ACTIVE in config:
+        cg.add(var.traits.set_supports_active(True))
     for key, setter in _LINK_SETTERS.items():
         if key in config:
             entity = await cg.get_variable(config[key])
