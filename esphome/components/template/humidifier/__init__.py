@@ -47,10 +47,10 @@ def remember_explicit(config):
     return config
 
 
-def final_validate(config):
+def final_validate(config) -> None:
     explicit = config.pop(_EXPLICIT, [])
     if CONF_POWER not in config:
-        return config
+        return
     source = fv.get_declaring_config(config[CONF_TARGET_HUMIDITY])
     source_keys = ("min_value", "max_value", "step")
     for key, source_key in zip(_RANGE_KEYS, source_keys, strict=False):
@@ -81,7 +81,6 @@ def final_validate(config):
             if CONF_MODES in explicit and config[CONF_MODES] != options:
                 raise cv.Invalid("modes conflict with linked select options")
             config[CONF_MODES] = options
-    return config
 
 
 FINAL_VALIDATE_SCHEMA = final_validate
