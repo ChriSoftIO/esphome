@@ -1,0 +1,56 @@
+esphome:
+  name: linked-late-traits
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          id(pwr).publish_state(true);
+          id(tar).publish_state(45);
+          id(hum).make_call().set_target_humidity(50).perform();
+          assert(!id(hum).is_failed());
+          assert(id(tar).calls == 0);
+      - delay: 600ms
+      - lambda: |-
+          assert(id(hum).get_target_humidity() == 45);
+          id(hum).make_call().set_target_humidity(50).perform();
+          assert(id(tar).calls == 1);
+          id(sel).traits.set_options({"Silent", "Other"});
+          id(hum).make_call().set_target_humidity(50).perform();
+          assert(id(tar).calls == 1);
+          id(tar).publish_state(55);
+          assert(id(hum).get_target_humidity() == 50);
+          id(sel).traits.set_options({"Silent", "Turbo"});
+      - delay: 100ms
+      - lambda: |-
+          assert(id(hum).get_target_humidity() == 55);
+          id(hum).make_call().set_target_humidity(60).perform();
+          assert(id(tar).calls == 2);
+          ESP_LOGI("test", "LATE_TRAITS_PASS");
+          exit(0);
+host:
+logger:
+external_components:
+  - source:
+      type: local
+      path: ../../fixtures/humidifier/fixture_components
+switch:
+  - platform: template
+    id: pwr
+    optimistic: true
+number:
+  - platform: fixture_traits
+    id: tar
+select:
+  - platform: fixture_traits
+    id: sel
+humidifier:
+  - platform: template
+    id: hum
+    name: Late traits
+    power: pwr
+    target_humidity: tar
+    mode: sel
+    min_humidity: 30
+    max_humidity: 80
+    humidity_step: 5
+    modes: [Silent, Turbo]
